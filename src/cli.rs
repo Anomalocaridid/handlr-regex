@@ -280,6 +280,19 @@ pub enum Cmd {
         #[clap(long)]
         json: bool,
     },
+
+    /// List installed applications and their desktop files
+    ///
+    /// Shows all installed .desktop applications found in XDG data directories.
+    /// Useful for finding the desktop file name to pass to `handlr set`.
+    ///
+    /// When a mime type or file extension is provided, only applications that
+    /// declare support for that mime type are shown.
+    Apps {
+        /// Mimetype or file extension to filter applications by
+        #[cfg_attr(executable, clap(add = ArgValueCompleter::new(autocomplete_mimes)))]
+        mime: Option<MimeType>,
+    },
 }
 
 #[derive(Clone, Args)]

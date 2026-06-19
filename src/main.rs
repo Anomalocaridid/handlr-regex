@@ -74,5 +74,6 @@ fn run(cli: Cli) -> Result<()> {
         Cmd::List { all, json } => config.print(&mut stdout, all, json),
         Cmd::Unset { mime } => config.unset_handler(&mime),
         Cmd::Remove { mime, handler } => config.remove_handler(&mime, &handler),
+        Cmd::Apps { mime } => config.list_apps(&mut stdout, mime.as_deref()),
     }
 }

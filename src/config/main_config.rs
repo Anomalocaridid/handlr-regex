@@ -382,6 +382,39 @@ impl Config {
         Ok(())
     }
 
+    /// List all installed desktop apps by name and .desktop filename
+    #[mutants::skip] // Cannot test directly, depends on system state
+    pub fn list_apps<W: Write>(
+        &self,
+        writer: &mut W,
+        mime_filter: Option<&Mime>,
+    ) -> Result<()> {
+        info!("Listing installed apps");
+
+        let mut entries: Vec<AppsEntry> =
+            SystemApps::get_entries(&self.languages)?
+                .into_iter()
+                .filter(|(_, entry)| {
+                    mime_filter
+                        .map_or(true, |m| entry.mime_type.contains(m))
+                })
+                .map(|(filename, entry)| AppsEntry {
+                    name: entry.name,
+                    desktop_file: filename.to_string_lossy().into_owned(),
+                })
+                .collect();
+        entries.sort_unstable();
+
+        writeln!(
+            writer,
+            "{}",
+            render_table(&entries, self.terminal_output)
+        )?;
+
+        info!("Finished listing apps");
+        Ok(())
+    }
+
     /// Override the set selector
     /// Currently assumes the config file will never be saved to other than to create an existing one
     pub fn override_selector(&mut self, selector_args: SelectorArgs) {
@@ -389,11 +422,18 @@ impl Config {
     }
 }
 
+/// Internal helper struct for displaying installed apps
+#[derive(Tabled, Serialize, PartialEq, Eq, PartialOrd, Ord)]
+struct AppsEntry {
+    name: String,
+    desktop_file: String,
+}
+
 /// Internal helper struct for turning MimeApps into tabular data
 #[derive(PartialEq, Eq, PartialOrd, Ord, Tabled, Serialize)]
 struct MimeAppsEntry {
     mime: String,
-    #[tabled(display_with("Self::display_handlers", self))]
+    #[tabled(display("Self::display_handlers", self))]
     handlers: Vec<String>,
     #[tabled(skip)]
     #[serde(skip_serializing)]
@@ -420,8 +460,8 @@ impl MimeAppsEntry {
     }
 
     /// Display list of handlers as a string
-    fn display_handlers(&self) -> String {
-        self.handlers.join(&self.separator)
+    fn display_handlers(handlers: &Vec<String>, entry: &Self) -> String {
+        handlers.join(&entry.separator)
     }
 }
 
