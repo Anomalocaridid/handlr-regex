@@ -395,8 +395,7 @@ impl Config {
             SystemApps::get_entries(&self.languages)?
                 .into_iter()
                 .filter(|(_, entry)| {
-                    mime_filter
-                        .map_or(true, |m| entry.mime_type.contains(m))
+                    mime_filter.is_none_or(|m| entry.mime_type.contains(m))
                 })
                 .map(|(filename, entry)| AppsEntry {
                     name: entry.name,
@@ -405,11 +404,7 @@ impl Config {
                 .collect();
         entries.sort_unstable();
 
-        writeln!(
-            writer,
-            "{}",
-            render_table(&entries, self.terminal_output)
-        )?;
+        writeln!(writer, "{}", render_table(&entries, self.terminal_output))?;
 
         info!("Finished listing apps");
         Ok(())
@@ -460,7 +455,7 @@ impl MimeAppsEntry {
     }
 
     /// Display list of handlers as a string
-    fn display_handlers(handlers: &Vec<String>, entry: &Self) -> String {
+    fn display_handlers(handlers: &[String], entry: &Self) -> String {
         handlers.join(&entry.separator)
     }
 }
